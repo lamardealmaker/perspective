@@ -84,8 +84,14 @@ pub struct MainPanelProps {
     /// Derived from root: `settings_open && has_table_loaded`.
     pub is_settings_open: bool,
 
-    /// Root-managed in-flight render counter (not engine state).
-    pub update_count: u32,
+    /// The workspace's aggregate status, threaded to `StatusBar`.
+    pub status: crate::queries::WorkspaceStatus,
+
+    /// Whether the `StatusBar` renders the status indicator.
+    pub show_status: bool,
+
+    /// Fired when the status indicator is clicked.
+    pub on_status_click: Callback<()>,
 
     /// Ids of every layout panel, in order; one `<regular-layout>` cell is
     /// rendered per id. Drives re-render when panels are added/removed.
@@ -134,7 +140,8 @@ impl PartialEq for MainPanelProps {
             && self.renderer_props == rhs.renderer_props
             && self.presentation_props == rhs.presentation_props
             && self.is_settings_open == rhs.is_settings_open
-            && self.update_count == rhs.update_count
+            && self.status == rhs.status
+            && self.show_status == rhs.show_status
             && self.panel_ids == rhs.panel_ids
             && self.panel_titles == rhs.panel_titles
             && self.panel_themes == rhs.panel_themes

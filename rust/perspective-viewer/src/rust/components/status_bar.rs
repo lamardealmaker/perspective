@@ -27,7 +27,7 @@ use crate::components::new_panel_menu::{
 use crate::components::style::StyleSurface;
 use crate::config::*;
 use crate::presentation::{Presentation, PresentationProps};
-use crate::queries::fetch_hosted_tables;
+use crate::queries::{WorkspaceStatus, fetch_hosted_tables};
 use crate::renderer::*;
 use crate::session::*;
 use crate::tasks::*;
@@ -61,8 +61,15 @@ pub struct StatusBarProps {
     /// visibility.
     pub is_settings_open: bool,
 
-    /// In-flight render counter, threaded to `StatusIndicator`.
-    pub update_count: u32,
+    /// The workspace's aggregate status, threaded to `StatusIndicator`.
+    pub status: WorkspaceStatus,
+
+    /// Whether this bar renders the `StatusIndicator`, which moves to the
+    /// workspace panel's header while that panel is open.
+    pub show_status: bool,
+
+    /// Fired when the `StatusIndicator` is clicked.
+    pub on_status_click: Callback<()>,
 
     /// Element-level global filters (fed by master/detail selection); rendered
     /// as removable chips between the row stats and the menu icons.
@@ -91,7 +98,8 @@ impl PartialEq for StatusBarProps {
             && self.session_props == other.session_props
             && self.presentation_props == other.presentation_props
             && self.is_settings_open == other.is_settings_open
-            && self.update_count == other.update_count
+            && self.status == other.status
+            && self.show_status == other.show_status
             && self.global_filters == other.global_filters
     }
 }
@@ -409,13 +417,12 @@ impl Component for StatusBar {
                         class={is_updating_class_name}
                         {onpointerdown}
                     >
-                        <StatusIndicator
-                            {renderer}
-                            {session}
-                            update_count={ctx.props().update_count}
-                            session_props={ctx.props().session_props.clone()}
-                            render_error={ctx.props().render_error.clone()}
-                        />
+                        if ctx.props().show_status {
+                            <StatusIndicator
+                                status={ctx.props().status.clone()}
+                                on_toggle={ctx.props().on_status_click.clone()}
+                            />
+                        }
                         if is_panel_bar {
                             <div id="panel-bar" class="section">
                                 <span ref={&self.new_ref} class="hover-target" onmousedown={onnew}>
@@ -433,7 +440,9 @@ impl Component for StatusBar {
                                 on_clear={ctx.props().on_clear_global_filters.clone()}
                             />
                         }
-                        <div id="spacer" />
+                        <div
+                            id="spacer"
+                        />
                         if is_menu {
                             <div id="menu-bar" class="section">
                                 <ThemeSelector
